@@ -547,7 +547,7 @@ jobs:
             tail -n 250 "$log_file" >&4 || true
             rm -f "$payload_file"
           }
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-amd64/build-and-validate" ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-amd64/build-and-validate" || true; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
           trap 'exit 130' INT
           trap 'exit 143' TERM
           cd "${REPO_DIR:?Missing checkout}"
@@ -732,7 +732,7 @@ jobs:
             tail -n 250 "$log_file" >&4 || true
             rm -f "$payload_file"
           }
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-aarch64/build-and-validate" ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-aarch64/build-and-validate" || true; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
           trap 'exit 130' INT
           trap 'exit 143' TERM
           cd "${REPO_DIR:?Missing checkout}"
