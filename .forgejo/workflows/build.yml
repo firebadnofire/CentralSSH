@@ -82,9 +82,12 @@ jobs:
           set -euo pipefail
           log_file="${RUNNER_TEMP:-/tmp}/linux-build-test-rust-toolchain.log"
           exec > >(tee -a "$log_file") 2>&1
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-build-test/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true; fi' EXIT
-          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o /tmp/rustup-init.sh
-          sh /tmp/rustup-init.sh -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-build-test/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          rustup_script="$(mktemp "${RUNNER_TEMP:-/tmp}/centralssh-rustup.XXXXXXXX")"
+          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o "$rustup_script"
+          sh "$rustup_script" -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
           printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustc" --version
           "$HOME/.cargo/bin/cargo" --version
@@ -217,9 +220,12 @@ jobs:
           set -euo pipefail
           log_file="${RUNNER_TEMP:-/tmp}/linux-packages-amd64-rust-toolchain.log"
           exec > >(tee -a "$log_file") 2>&1
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-packages-amd64/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true; fi' EXIT
-          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o /tmp/rustup-init.sh
-          sh /tmp/rustup-init.sh -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-packages-amd64/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          rustup_script="$(mktemp "${RUNNER_TEMP:-/tmp}/centralssh-rustup.XXXXXXXX")"
+          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o "$rustup_script"
+          sh "$rustup_script" -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
           printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustup" target add x86_64-unknown-linux-gnu
 
@@ -327,9 +333,12 @@ jobs:
           set -euo pipefail
           log_file="${RUNNER_TEMP:-/tmp}/linux-packages-arm64-rust-toolchain.log"
           exec > >(tee -a "$log_file") 2>&1
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-packages-arm64/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true; fi' EXIT
-          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o /tmp/rustup-init.sh
-          sh /tmp/rustup-init.sh -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then { printf "context=%s\nstatus=error\n\n" "linux-packages-arm64/install-rust"; grep -Ev "^(    Updating crates\\.io index| Downloading crates \\.\\.\\.|  Downloaded |   Compiling )" "$log_file" | tail -n 250; } | curl --fail --silent --show-error --header "Content-Type: text/plain; charset=utf-8" --data-binary @- "$CI_LOG_ENDPOINT" >/dev/null || true ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          rustup_script="$(mktemp "${RUNNER_TEMP:-/tmp}/centralssh-rustup.XXXXXXXX")"
+          curl --fail --silent --show-error --location "$RUSTUP_INIT_URL" -o "$rustup_script"
+          sh "$rustup_script" -y --default-toolchain "$RUST_TOOLCHAIN" --profile minimal
           printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustup" target add aarch64-unknown-linux-gnu
 
@@ -538,11 +547,14 @@ jobs:
             tail -n 250 "$log_file" >&4 || true
             rm -f "$payload_file"
           }
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-amd64/build-and-validate"; fi' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-amd64/build-and-validate" ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
           cd "${REPO_DIR:?Missing checkout}"
           if [ ! -x "$HOME/.cargo/bin/rustc" ]; then
-            fetch -q -o /tmp/rustup.sh "$RUSTUP_INIT_URL"
-            sh /tmp/rustup.sh -y --no-modify-path --default-toolchain "$RUST_TOOLCHAIN"
+            rustup_script="$(mktemp "${RUNNER_TEMP:-/tmp}/centralssh-rustup.XXXXXXXX")"
+            fetch -q -o "$rustup_script" "$RUSTUP_INIT_URL"
+            sh "$rustup_script" -y --no-modify-path --default-toolchain "$RUST_TOOLCHAIN"
           fi
           export PATH="$HOME/.cargo/bin:$PATH"
           chmod +x ./ci/build-freebsd-native.sh
@@ -720,11 +732,14 @@ jobs:
             tail -n 250 "$log_file" >&4 || true
             rm -f "$payload_file"
           }
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-aarch64/build-and-validate"; fi' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then post_log "freebsd-aarch64/build-and-validate" ; fi; if [ -n "${rustup_script:-}" ]; then rm -f -- "$rustup_script" || echo "warning: could not remove Rust installer" >&2; fi; exit "$rc"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
           cd "${REPO_DIR:?Missing checkout}"
           if [ ! -x "$HOME/.cargo/bin/rustc" ]; then
-            fetch -q -o /tmp/rustup.sh "$RUSTUP_INIT_URL"
-            sh /tmp/rustup.sh -y --no-modify-path --default-toolchain "$RUST_TOOLCHAIN"
+            rustup_script="$(mktemp "${RUNNER_TEMP:-/tmp}/centralssh-rustup.XXXXXXXX")"
+            fetch -q -o "$rustup_script" "$RUSTUP_INIT_URL"
+            sh "$rustup_script" -y --no-modify-path --default-toolchain "$RUST_TOOLCHAIN"
           fi
           export PATH="$HOME/.cargo/bin:$PATH"
           chmod +x ./ci/build-freebsd-native.sh
